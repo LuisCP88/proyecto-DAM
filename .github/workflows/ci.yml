@@ -1,0 +1,54 @@
+name: CI Pipeline (conceptual UT3)
+
+on:
+  push:
+    branches: [ main, feature/HU-* ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: softworld
+          POSTGRES_PASSWORD: softworld
+          POSTGRES_DB: softworld_mvp
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U softworld -d softworld_mvp"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: Ejecutar migraciones Flyway y tests
+        run: ./mvnw -B verify
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/softworld_mvp
+          SPRING_DATASOURCE_USERNAME: softworld
+          SPRING_DATASOURCE_PASSWORD: softworld
+
+      - name: Publicar informe de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informes-pruebas
+          path: backend/target/surefire-reports/
