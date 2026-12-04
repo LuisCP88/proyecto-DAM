@@ -15,10 +15,39 @@ Vertical slice del MVP definido en UT1: alta de cliente con identificador único
 
 ## Requisitos
 
-- JDK 21
-- Maven 3.9+ (o usar el Maven del IDE)
+- JDK 21 (Temurin — el mismo que usa el pipeline de CI)
+- Maven 3.10+ (o usar el Maven del IDE)
 - Node.js 20+
 - Docker (para la base de datos local)
+
+### Instalación del entorno en Windows
+
+**JDK 21 (Eclipse Temurin):** descarga el instalador `.msi` desde https://adoptium.net/temurin/releases/?version=21 (Version: 21 LTS · Windows · x64 · JDK). Durante la instalación marca **Add to PATH** y **Set JAVA_HOME variable**. No hace falta desinstalar otras versiones de Java: conviven sin problema. Verifica en un PowerShell nuevo:
+
+```powershell
+java --version    # debe mostrar 21 (Temurin)
+```
+
+**Maven:** descarga `apache-maven-3.10.2-bin.zip` desde https://maven.apache.org/download.cgi y descomprímelo en una ruta sin espacios, por ejemplo `C:\tools\apache-maven-3.10.2`. Luego, en *Variables de entorno*:
+
+1. Crea la variable de usuario `MAVEN_HOME` con valor `C:\tools\apache-maven-3.10.2`.
+2. Añade `%MAVEN_HOME%\bin` al `Path` de usuario.
+
+Verifica en un PowerShell nuevo:
+
+```powershell
+mvn --version     # debe mostrar Apache Maven 3.10.x y Java version: 21
+```
+
+> Si usas IntelliJ IDEA puedes saltarte Maven (lo lleva integrado) y descargar el JDK 21 desde *Project Structure → SDK → Add JDK → Download*.
+
+**Comprobación final del entorno** (PowerShell nuevo, los tres deben responder):
+
+```powershell
+java --version
+mvn --version
+docker --version
+```
 
 ## Arranque rápido
 
