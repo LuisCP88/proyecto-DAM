@@ -51,6 +51,22 @@ docker --version
 
 ## Arranque rápido
 
+### Chuleta de verificación local (resumen)
+
+```powershell
+cd C:\Users\luism\GitHub\proyecto-DAM
+docker compose up -d                                       # 1. Levantar PostgreSQL
+mvn spring-boot:run -f backend/pom.xml                     # 2. Arrancar backend (ventana ocupada)
+# --- en OTRA ventana de PowerShell ---
+curl -u admin:admin http://localhost:8080/api/v1/clientes  # 3. Verificar (debe dar 200)
+# --- al terminar ---
+# Ctrl+C en la ventana del backend → docker compose down   # 4. Cerrar limpio
+```
+
+Regla de oro: tras instalar cualquier herramienta o cambiar variables de entorno, abre una ventana de PowerShell **nueva** (las ventanas abiertas antes del cambio no ven el PATH actualizado).
+
+### Pasos detallados
+
 ```bash
 # 1. Levantar la base de datos
 docker compose up -d
@@ -85,6 +101,38 @@ Las credenciales no se guardan en el código (UT3, apartado 9.3). Estas son las 
 - Commits con referencia a la historia: `feat(HU-01): ...`.
 - Toda integración en `main` pasa por pull request con un revisor distinto del autor.
 - El pipeline CI (GitHub Actions) corre en cada push a ramas `feature/**` y en cada PR: build del backend, migraciones Flyway contra PostgreSQL real, tests y build del frontend.
+
+## Pruebas de la API (datos sintéticos, RGPD)
+
+Con el backend arrancado, desde otra ventana:
+
+```powershell
+# Alta de cliente → 201 con ID único generado por el sistema (RF-01)
+curl -u admin:admin -X POST http://localhost:8080/api/v1/clientes -H "Content-Type: application/json" -d '{"nif":"00000000T","nombre":"Cliente","apellidos":"Sintetico Uno","email":"cli1@example.test"}'
+
+# Mismo NIF → 409 con aviso de duplicado y ficha existente (RF-04)
+curl -u admin:admin -X POST http://localhost:8080/api/v1/clientes -H "Content-Type: application/json" -d '{"nif":"00000000T","nombre":"Otro"}'
+
+# Consulta por ID único → 200 (RF-02)
+curl -u admin:admin http://localhost:8080/api/v1/clientes/CLI-YYYYMMDD-0001
+
+# Alta sin nombre → 400 (validación de entrada)
+curl -u admin:admin -X POST http://localhost:8080/api/v1/clientes -H "Content-Type: application/json" -d '{"nif":"11111111H"}'
+```
+
+Contrato OpenAPI en el navegador: http://localhost:8080/api/v1/swagger-ui.html
+
+## Cierre del entorno
+
+No pasa nada por apagar el PC sin cerrar nada, pero la buena práctica es:
+
+```powershell
+# Ctrl+C en la ventana del backend, luego:
+docker compose down       # para y borra el contenedor, CONSERVA los datos
+docker compose down -v    # además borra los datos (entorno limpio desde cero)
+```
+
+Tras reiniciar el PC, el contenedor no arranca solo: `docker compose up -d` y a trabajar.
 
 ## Documentación
 
