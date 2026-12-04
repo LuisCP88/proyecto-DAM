@@ -48,6 +48,38 @@ Este documento explica qué se corrigió en la rama `feature/infra-luis` y por q
 
 **Archivo:** `backend/pom.xml`
 
+### 6. Conflicto de versiones de Flyway (detectado al compilar)
+
+**Problema:** el pom traía el override `<flyway.version>9.22.3</flyway.version>`, que forzaba TODAS las dependencias de Flyway a la 9.22.3 — incluida `flyway-database-postgresql`, que no existía hasta Flyway 10. Resultado: `BUILD FAILURE — Could not find artifact flyway-database-postgresql:jar:9.22.3`.
+
+**Corrección:** eliminado el override; se usa el Flyway 10.x que gestiona Spring Boot 3.3, y el plugin de Maven se fija a 10.10.0 (la misma versión gestionada). Todo el stack Flyway queda alineado.
+
+**Archivo:** `backend/pom.xml`
+
+### 7. CSRF bloqueaba todos los POST de la API (detectado al probar la API)
+
+**Problema:** el proyecto incluía `spring-boot-starter-security` pero ninguna clase de configuración, así que se aplicaba la config por defecto, pensada para aplicaciones web con formularios: protección CSRF activa, que devolvía 401 a cualquier `POST` (el alta de clientes era imposible; los GET sí pasaban). Detectado en la verificación: `GET /api/v1/clientes` → 200, `POST /api/v1/clientes` → 401.
+
+**Corrección:** nueva clase `config/SecurityConfig.java`: API REST sin estado con HTTP Basic, CSRF desactivado (decisión documentada en la propia clase: no hay sesiones de navegador, el cliente es la SPA React), Swagger/OpenAPI abierto para consulta del contrato y el resto de la API autenticada. Los roles completos y JWT quedan diferidos (proporcionalidad, ADR-001).
+
+**Archivo:** `backend/src/main/java/com/softworld/mvp/config/SecurityConfig.java` (nuevo)
+
+### 8. El alta de clientes era imposible por validación (detectado al probar la API)
+
+**Problema:** la entidad `Cliente` tenía `@NotBlank` sobre `idUnico`, pero ese campo **lo genera el sistema** durante el alta (RF-01) y el cliente nunca lo envía. La validación rechazaba cualquier alta con 400 antes de llegar al servicio. Detectado en la verificación: todo POST con datos válidos devolvía 400.
+
+**Corrección:** eliminado el `@NotBlank` de `idUnico` (se conservan las restricciones de base de datos y el `@Size`), con comentario en el código explicando por qué. Nota: esto toca una clase del backend de Álvaro, pero bloqueaba el criterio de aceptación de RF-01; queda documentado aquí y es revisable en la PR.
+
+**Archivo:** `backend/src/main/java/com/softworld/mvp/model/Cliente.java`
+
+### 9. Aviso menor: dialecto de Hibernate explícito
+
+**Problema:** `application.yml` fijaba `hibernate.dialect: PostgreSQLDialect`, que Hibernate 6.5 marca como innecesario (lo autodetecta y emite un WARN en cada arranque).
+
+**Corrección:** eliminada la propiedad.
+
+**Archivo:** `backend/src/main/resources/application.yml`
+
 ---
 
 ## Mejoras añadidas
@@ -63,6 +95,19 @@ Este documento explica qué se corrigió en la rama `feature/infra-luis` y por q
 - **Generación de `id_unico`:** `generarIdUnico()` usa `count() + 1`, que puede colisionar con altas concurrentes. Aceptable para el slice, pero conviene una secuencia de BD en el MVP. → Propuesta para Álvaro.
 - **Indentación** menor en `ClienteService` (línea de firma de `altaCliente`). → Se corrige en la próxima revisión de esa clase.
 
-## Verificación
+---
 
-Los cambios se han revisado de forma estática (YAML unificado, rutas comprobadas, dependencias contra la documentación de Spring Boot 3.3/Flyway 10). En el equipo local no hay JDK/Maven/Docker instalados, así que la verificación ejecutable la da el propio pipeline: al subir la rama, el CI corre migraciones reales contra PostgreSQL y los tests. Si algo falla, el fallo queda registrado en el log de Actions y se corrige en la misma rama antes de la PR.
+## Verificación ejecutable (4 de diciembre de 2026)
+
+Verificado en local con JDK 21 (Temurin 21.0.13.1), Maven 3.10.2 y Docker 29.9.2, tras levantar PostgreSQL 15 con `docker compose up -d`:
+
+1. `mvn verify` → **BUILD SUCCESS** (compilación y empaquetado del JAR).
+2. Arranque del JAR → Flyway conecta a PostgreSQL 15.20, crea `flyway_schema_history` y **aplica la migración V1** (`Migrating schema "public" to version "1 - initial schema"`).
+3. Pruebas de la API con datos sintéticos:
+   - `POST /api/v1/clientes` con datos válidos → **201**, devuelve `idUnico: "CLI-20261204-0001"` generado por el sistema y `usuarioModificacion` registrado (RF-01, NFR-01).
+   - `POST` con el mismo NIF → **409** con aviso de duplicado y los datos del cliente existente (RF-04).
+   - `GET /api/v1/clientes/CLI-20261204-0001` → **200** con la ficha (RF-02).
+   - `POST` sin nombre → **400** (validación de entrada).
+4. El backend se detuvo tras la verificación; la base de datos se retira con `docker compose down` (y `down -v` para dejarla limpia).
+
+Nota de entorno: en Windows el plugin `docker compose` no se detectaba en el CLI; se copió `docker-compose.exe` a `%USERPROFILE%\.docker\cli-plugins` y funciona con normalidad.

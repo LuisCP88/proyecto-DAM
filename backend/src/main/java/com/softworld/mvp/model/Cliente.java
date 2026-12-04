@@ -20,8 +20,9 @@ public class Cliente {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // RF-01: el ID único lo genera el SISTEMA en el alta (ver ClienteService),
+    // por eso no puede ser @NotBlank en la entrada: el cliente nunca lo envía.
     @Column(name = "id_unico", nullable = false, unique = true, length = 20)
-    @NotBlank(message = "El identificador único es obligatorio")
     @Size(max = 20, message = "El identificador único no puede superar los 20 caracteres")
     private String idUnico;
 
