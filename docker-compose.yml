@@ -1,0 +1,29 @@
+# ============================================
+# docker-compose.yml — Entorno local de desarrollo
+# SoftWorld Solutions S.L. (datos ficticios)
+# ============================================
+# Levanta PostgreSQL para el backend. Uso:
+#   docker compose up -d      -> arranca la base de datos
+#   docker compose down       -> para la base de datos
+#   docker compose down -v    -> para y borra los datos (entorno limpio)
+# Credenciales de DESARROLLO LOCAL solamente (UT3 9.3: nunca secretos reales).
+services:
+  postgres:
+    image: postgres:15
+    container_name: softworld-postgres
+    environment:
+      POSTGRES_USER: softworld
+      POSTGRES_PASSWORD: softworld
+      POSTGRES_DB: softworld_mvp
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata-softworld:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U softworld -d softworld_mvp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata-softworld:

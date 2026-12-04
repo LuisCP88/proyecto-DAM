@@ -1,20 +1,24 @@
 # ============================================
 # application.yml — Backend MVP SoftWorld
 # ============================================
+# REGLA DE SEGURIDAD (UT3 apartado 9.3):
+# Ninguna credencial real se escribe en este archivo.
+# Todos los valores sensibles vienen de variables de entorno;
+# los valores tras ":" son SOLO para desarrollo local.
 spring:
   application:
     name: cliente-unico-multicanal
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/softworld_mvp
-    username: softworld
-    password: softworld
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/softworld_mvp}
+    username: ${DB_USER:softworld}
+    password: ${DB_PASSWORD:softworld}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
-      ddl-auto: validate   # No crear tablas automáticamente; Flyway controla el esquema
-    show-sql: true
+      ddl-auto: validate   # Flyway controla el esquema; JPA solo valida
+    show-sql: ${JPA_SHOW_SQL:true}
     properties:
       hibernate:
         format_sql: true
@@ -25,8 +29,15 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
 
+  # Seguridad básica (NFR-01): usuario local por defecto, roles completos
+  # y JWT llegan con la app móvil (decisión de proporcionalidad, ver ADR-001)
+  security:
+    user:
+      name: ${APP_USER:admin}
+      password: ${APP_PASSWORD:admin}
+
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
 
 # OpenAPI (Swagger) — evidencias para RF-07 y UT4 apartado 8
 springdoc:
@@ -35,10 +46,3 @@ springdoc:
   swagger-ui:
     path: /api/v1/swagger-ui.html
   default-produces-media-type: application/json
-
-# Seguridad básica (NFR-01): usuarios y roles en BD; JWT diferido a la app móvil (UT1/UT2)
-spring:
-  security:
-    user:
-      name: admin
-      password: admin
