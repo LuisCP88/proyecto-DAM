@@ -4,6 +4,14 @@ Proyecto intermodular DAM · Caso SoftWorld Solutions S.L. (datos ficticios)
 
 Vertical slice del MVP definido en UT1: alta de cliente con identificador único (RF-01), aviso de duplicados (RF-04) y consulta de ficha (RF-02), construido siguiendo las reglas del flujo TO BE de UT3.
 
+## Requisitos del slice (HU-01 / HU-02)
+
+- **RF-01**: al dar de alta un cliente se genera un identificador único. El mismo NIF exige confirmación explícita.
+- **RF-04**: aviso de duplicados potenciales antes de crear la ficha.
+- **RF-02**: consulta de ficha unificada por ID, nombre o NIF.
+- **NFR-01**: roles con permisos diferenciados (comercial, soporte, administración) y auditoría básica de cambios.
+- **WCAG 2.1 AA**: formulario accesible con teclado desde el primer commit.
+
 ## Estructura del repositorio
 
 ```
@@ -139,3 +147,9 @@ Tras reiniciar el PC, el contenedor no arranca solo: `docker compose up -d` y a 
 - `docs/ADR-001-stack.md` — decisión de stack técnico.
 - `docs/registro-cambios-infra.md` — registro de correcciones de infraestructura (qué se cambió y por qué).
 - `docs/tareas/` — guías de trabajo por persona.
+
+---
+
+### Licencia
+
+Uso académico — Proyecto intermodular DAM.
