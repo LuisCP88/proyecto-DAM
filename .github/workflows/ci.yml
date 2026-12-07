@@ -1,13 +1,18 @@
-name: CI Pipeline (conceptual UT3)
+name: CI Pipeline (UT3)
 
+# Se ejecuta en cualquier rama feature (no solo feature/HU-*), en main
+# y en toda PR hacia main. Asi el pipeline da feedback en las ramas
+# de todo el equipo (regla UT3: feedback rapido en cada cambio).
 on:
   push:
-    branches: [ main, feature/HU-* ]
+    branches: [ main, 'feature/**' ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
-  build-and-test:
+  backend:
+    name: Backend (build + migraciones Flyway + tests)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -39,8 +44,10 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
 
+      # NOTA: el repo no incluye el wrapper de Maven (mvnw), por eso se usa
+      # el Maven preinstalado del runner. Si se anade el wrapper, volver a ./mvnw.
       - name: Ejecutar migraciones Flyway y tests
-        run: ./mvnw -B verify
+        run: mvn -B verify -f backend/pom.xml
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/softworld_mvp
           SPRING_DATASOURCE_USERNAME: softworld
@@ -50,5 +57,34 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: informes-pruebas
+          name: informes-pruebas-backend
           path: backend/target/surefire-reports/
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend (install + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Build de produccion
+        run: npm run build
+
+      - name: Publicar build del frontend
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-frontend
+          path: frontend/dist/
+          if-no-files-found: ignore
